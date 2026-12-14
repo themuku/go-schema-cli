@@ -49,3 +49,28 @@ go build -o go-schema ./cmd/go-schema
 ./go-schema list
 ./go-schema version
 ```
+
+## Install
+
+Install the latest release on macOS or Linux:
+
+```sh
+curl -sSL https://raw.githubusercontent.com/mastaliyevmm/go-schema-cli/main/install.sh | sh
+```
+
+Install the latest release on Windows with PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/mastaliyevmm/go-schema-cli/main/install.ps1 | iex
+```
+
+## Publish a release
+
+After committing and pushing the release workflow and GoReleaser configuration, create and push a version tag to publish a GitHub Release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The workflow builds Linux, macOS, and Windows binaries for amd64 and arm64 and attaches their archives to the release.
