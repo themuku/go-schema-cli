@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-REPOSITORY="mastaliyevmm/go-schema-cli"
+REPOSITORY="themuku/go-schema-cli"
 INSTALL_DIR="/usr/local/bin"
 BINARY="go-schema"
 
