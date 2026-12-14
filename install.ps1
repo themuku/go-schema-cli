@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$repository = 'mastaliyevmm/go-schema-cli'
+$repository = 'themuku/go-schema-cli'
 $repoName = 'go-schema-cli'
 $binary = 'go-schema.exe'
 $installDir = Join-Path $env:LOCALAPPDATA "Programs\$repoName"

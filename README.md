@@ -57,13 +57,13 @@ The install scripts download the latest published release from GitHub and instal
 **macOS / Linux**
 
 ```sh
-curl -sSL https://raw.githubusercontent.com/mastaliyevmm/go-schema-cli/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/themuku/go-schema-cli/main/install.sh | sh
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-irm https://raw.githubusercontent.com/mastaliyevmm/go-schema-cli/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/themuku/go-schema-cli/main/install.ps1 | iex
 ```
 
 On macOS/Linux, the installer may ask for your password if it needs `sudo` to write to `/usr/local/bin`. On Windows, it installs under your user profile and adds that folder to your User `PATH`; open a new terminal after installation. Verify the installation with:
