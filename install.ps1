@@ -15,17 +15,27 @@ try {
     }
 
     Write-Host 'Detecting latest go-schema-cli release...'
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repository/releases/latest"
-    if (-not $release.tag_name) {
-        throw 'Could not determine the latest release tag.'
+    $tag = $null
+    try {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repository/releases/latest"
+        $tag = $release.tag_name
+    }
+    catch {
+        Write-Warning 'GitHub Releases API unavailable; using the latest-release download endpoint.'
     }
 
     $archive = "go-schema-cli_windows_${arch}.zip"
-    $url = "https://github.com/$repository/releases/download/$($release.tag_name)/$archive"
+    if ($tag) {
+        $url = "https://github.com/$repository/releases/download/$tag/$archive"
+        Write-Host "Downloading $tag (windows/$arch)..."
+    }
+    else {
+        $url = "https://github.com/$repository/releases/latest/download/$archive"
+        Write-Host "Downloading latest release (windows/$arch)..."
+    }
     New-Item -ItemType Directory -Path $tempDir | Out-Null
     $zipPath = Join-Path $tempDir $archive
 
-    Write-Host "Downloading $($release.tag_name) (windows/$arch)..."
     Invoke-WebRequest -Uri $url -OutFile $zipPath
     Expand-Archive -LiteralPath $zipPath -DestinationPath $tempDir
 
