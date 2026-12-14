@@ -1,0 +1,14 @@
+import { buildSchema } from 'graphql';
+import { createHandler } from 'graphql-http/lib/use/express';
+
+export const schema = buildSchema(`
+  type Query {
+    health: String!
+  }
+`);
+
+const rootValue = {
+  health: () => 'ok',
+};
+
+export const graphqlHandler = createHandler({ schema, rootValue });

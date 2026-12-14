@@ -1,0 +1,37 @@
+module {{.GoModule}}
+
+go 1.23
+
+require (
+	github.com/gin-gonic/gin v1.10.0
+	github.com/joho/godotenv v1.5.1
+{{- if eq .Database "postgres"}}
+	github.com/jackc/pgx/v5 v5.7.1
+{{- else if eq .Database "mysql"}}
+	github.com/go-sql-driver/mysql v1.8.1
+{{- else if eq .Database "mongodb"}}
+	go.mongodb.org/mongo-driver v1.17.1
+{{- end}}
+{{- if eq .Cache "redis"}}
+	github.com/redis/go-redis/v9 v9.7.0
+{{- end}}
+{{- if .HasAuth}}
+	github.com/golang-jwt/jwt/v5 v5.2.1
+{{- end}}
+{{- if .HasStorage}}
+	github.com/aws/aws-sdk-go-v2 v1.32.2
+	github.com/aws/aws-sdk-go-v2/config v1.28.0
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.66.0
+{{- end}}
+{{- if .RateLimiter}}
+	golang.org/x/time v0.7.0
+{{- end}}
+{{- if .GRPC}}
+	google.golang.org/grpc v1.67.1
+{{- end}}
+{{- if eq .MessageQueue "rabbitmq"}}
+	github.com/rabbitmq/amqp091-go v1.10.0
+{{- else if eq .MessageQueue "kafka"}}
+	github.com/segmentio/kafka-go v0.4.47
+{{- end}}
+)

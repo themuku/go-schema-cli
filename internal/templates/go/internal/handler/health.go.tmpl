@@ -1,0 +1,19 @@
+package handler
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+// Health returns a Gin handler reporting service liveness.
+func Health(service string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":    "ok",
+			"service":   service,
+			"timestamp": time.Now().UTC().Format(time.RFC3339),
+		})
+	}
+}

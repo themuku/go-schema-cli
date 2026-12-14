@@ -1,0 +1,30 @@
+import { Kafka } from 'kafkajs';
+
+const kafka = new Kafka({
+  clientId: process.env.KAFKA_CLIENT_ID ?? '{{.ProjectName | lower}}',
+  brokers: (process.env.KAFKA_BROKERS ?? 'localhost:9092').split(','),
+});
+
+export const producer = kafka.producer();
+export const consumer = kafka.consumer({
+  groupId: process.env.KAFKA_GROUP_ID ?? '{{.ProjectName | lower}}-group',
+});
+
+export async function publishKafkaEvent(topic: string, key: string, value: unknown): Promise<void> {
+  await producer.connect();
+  await producer.send({
+    topic,
+    messages: [{ key, value: JSON.stringify(value) }],
+  });
+}
+
+export async function startKafkaConsumer(topic: string, handler: (payload: unknown) => Promise<void>): Promise<void> {
+  await consumer.connect();
+  await consumer.subscribe({ topic, fromBeginning: false });
+  await consumer.run({
+    eachMessage: async ({ message }) => {
+      if (!message.value) return;
+      await handler(JSON.parse(message.value.toString()));
+    },
+  });
+}

@@ -1,0 +1,54 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+{{- if eq .Auth "jwt-rbac"}}
+  ForbiddenException,
+{{- end}}
+} from '@nestjs/common';
+{{- if eq .Auth "jwt-rbac"}}
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY } from './roles.decorator';
+{{- end}}
+import { JwtService } from '@nestjs/jwt';
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly jwtService: JwtService,
+{{- if eq .Auth "jwt-rbac"}}
+    private readonly reflector: Reflector,
+{{- end}}
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest();
+    const authHeader: string | undefined = request.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedException('Missing bearer token');
+    }
+
+    const token = authHeader.slice(7);
+    try {
+      const payload = await this.jwtService.verifyAsync(token);
+      request.user = payload;
+    } catch {
+      throw new UnauthorizedException('Invalid or expired token');
+    }
+
+{{- if eq .Auth "jwt-rbac"}}
+    const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (requiredRoles && requiredRoles.length > 0) {
+      const userRoles: string[] = request.user?.roles ?? [];
+      if (!requiredRoles.some((role) => userRoles.includes(role))) {
+        throw new ForbiddenException('Insufficient permissions');
+      }
+    }
+{{- end}}
+    return true;
+  }
+}

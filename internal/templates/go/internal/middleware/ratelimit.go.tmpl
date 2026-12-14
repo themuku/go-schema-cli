@@ -1,0 +1,37 @@
+package middleware
+
+import (
+	"net/http"
+	"sync"
+
+	"github.com/gin-gonic/gin"
+	"golang.org/x/time/rate"
+)
+
+// RateLimit enforces a per-IP token-bucket rate limit.
+func RateLimit(maxPerMinute int) gin.HandlerFunc {
+	var (
+		mu       sync.Mutex
+		limiters = make(map[string]*rate.Limiter)
+	)
+
+	getLimiter := func(ip string) *rate.Limiter {
+		mu.Lock()
+		defer mu.Unlock()
+		if l, ok := limiters[ip]; ok {
+			return l
+		}
+		rps := rate.Limit(float64(maxPerMinute) / 60.0)
+		l := rate.NewLimiter(rps, maxPerMinute)
+		limiters[ip] = l
+		return l
+	}
+
+	return func(c *gin.Context) {
+		if !getLimiter(c.ClientIP()).Allow() {
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "rate limit exceeded"})
+			return
+		}
+		c.Next()
+	}
+}

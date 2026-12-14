@@ -1,0 +1,13 @@
+.env
+.DS_Store
+{{- if or (eq .Framework "nestjs") (eq .Framework "express")}}
+node_modules/
+dist/
+{{- else if eq .Framework "go"}}
+bin/
+*.exe
+{{- else if eq .Framework "spring-boot"}}
+target/
+.mvn/
+*.jar
+{{- end}}

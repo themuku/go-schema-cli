@@ -1,0 +1,85 @@
+{
+  "name": "{{.ProjectName | lower}}",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main"
+  },
+  "dependencies": {
+    "@nestjs/common": "^10.4.0",
+    "@nestjs/config": "^3.2.3",
+    "@nestjs/core": "^10.4.0",
+    "@nestjs/platform-express": "^10.4.0",
+{{- if or (eq .Database "postgres") (eq .Database "mysql")}}
+    "@nestjs/typeorm": "^10.0.2",
+    "typeorm": "^0.3.20",
+{{- if eq .Database "postgres"}}
+    "pg": "^8.13.0",
+{{- else}}
+    "mysql2": "^3.11.3",
+{{- end}}
+{{- else if eq .Database "mongodb"}}
+    "@nestjs/mongoose": "^10.1.0",
+    "mongoose": "^8.7.0",
+{{- end}}
+{{- if .HasCache}}
+    "@nestjs/cache-manager": "^2.2.2",
+    "cache-manager": "^5.7.6",
+{{- if eq .Cache "redis"}}
+    "cache-manager-ioredis-yet": "^2.1.2",
+    "ioredis": "^5.4.1",
+{{- end}}
+{{- end}}
+{{- if .HasAuth}}
+    "@nestjs/jwt": "^10.2.0",
+    "@nestjs/passport": "^10.0.3",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+{{- end}}
+{{- if .HasStorage}}
+    "@aws-sdk/client-s3": "^3.670.0",
+{{- end}}
+{{- if .RateLimiter}}
+    "@nestjs/throttler": "^6.2.1",
+{{- end}}
+{{- if .Logger}}
+    "nestjs-pino": "^4.1.0",
+    "pino-http": "^10.3.0",
+{{- end}}
+{{- if .Swagger}}
+    "@nestjs/swagger": "^7.4.2",
+{{- end}}
+{{- if .GraphQL}}
+    "@nestjs/graphql": "^12.2.1",
+    "@nestjs/apollo": "^12.2.1",
+    "@apollo/server": "^4.11.2",
+    "graphql": "^16.9.0",
+{{- end}}
+{{- if .GRPC}}
+    "@nestjs/microservices": "^10.4.0",
+    "@grpc/grpc-js": "^1.12.2",
+    "@grpc/proto-loader": "^0.7.13",
+{{- end}}
+{{- if .Zod}}
+    "zod": "^3.23.8",
+{{- end}}
+{{- if eq .MessageQueue "rabbitmq"}}
+    "amqplib": "^0.10.4",
+{{- else if eq .MessageQueue "kafka"}}
+    "kafkajs": "^2.2.4",
+{{- end}}
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.4.5",
+    "@types/node": "^22.7.5",
+{{- if .HasAuth}}
+    "@types/passport-jwt": "^4.0.1",
+{{- end}}
+    "typescript": "^5.6.3"
+  }
+}

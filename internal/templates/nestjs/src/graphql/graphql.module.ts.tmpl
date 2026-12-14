@@ -1,0 +1,23 @@
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { Module } from '@nestjs/common';
+import { GraphQLModule, Query, Resolver } from '@nestjs/graphql';
+
+@Resolver()
+export class HealthResolver {
+  @Query(() => String)
+  health(): string {
+    return 'ok';
+  }
+}
+
+@Module({
+  imports: [
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      autoSchemaFile: true,
+      playground: process.env.NODE_ENV !== 'production',
+    }),
+  ],
+  providers: [HealthResolver],
+})
+export class GraphqlConfigModule {}

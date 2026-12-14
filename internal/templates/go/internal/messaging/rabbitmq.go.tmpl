@@ -1,0 +1,78 @@
+package messaging
+
+import (
+	"context"
+	"encoding/json"
+
+	amqp "github.com/rabbitmq/amqp091-go"
+)
+
+type RabbitMQ struct {
+	conn *amqp.Connection
+	ch   *amqp.Channel
+}
+
+func NewRabbitMQ(url string) (*RabbitMQ, error) {
+	conn, err := amqp.Dial(url)
+	if err != nil {
+		return nil, err
+	}
+	ch, err := conn.Channel()
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	return &RabbitMQ{conn: conn, ch: ch}, nil
+}
+
+func (r *RabbitMQ) Publish(ctx context.Context, queue string, payload any) error {
+	if _, err := r.ch.QueueDeclare(queue, true, false, false, false, nil); err != nil {
+		return err
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	return r.ch.PublishWithContext(ctx, "", queue, false, false, amqp.Publishing{
+		ContentType:  "application/json",
+		DeliveryMode: amqp.Persistent,
+		Body:         body,
+	})
+}
+
+func (r *RabbitMQ) Consume(ctx context.Context, queue string, handler func([]byte) error) error {
+	if _, err := r.ch.QueueDeclare(queue, true, false, false, false, nil); err != nil {
+		return err
+	}
+	msgs, err := r.ch.Consume(queue, "", false, false, false, false, nil)
+	if err != nil {
+		return err
+	}
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case msg, ok := <-msgs:
+				if !ok {
+					return
+				}
+				if err := handler(msg.Body); err == nil {
+					_ = msg.Ack(false)
+				} else {
+					_ = msg.Nack(false, false)
+				}
+			}
+		}
+	}()
+	return nil
+}
+
+func (r *RabbitMQ) Close() {
+	if r.ch != nil {
+		_ = r.ch.Close()
+	}
+	if r.conn != nil {
+		_ = r.conn.Close()
+	}
+}

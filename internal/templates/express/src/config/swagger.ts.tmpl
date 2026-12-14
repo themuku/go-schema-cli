@@ -1,0 +1,18 @@
+import swaggerJsdoc from 'swagger-jsdoc';
+import swaggerUi from 'swagger-ui-express';
+import { Express } from 'express';
+
+const spec = swaggerJsdoc({
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: '{{.ProjectName}} API',
+      version: '0.1.0',
+    },
+  },
+  apis: ['./src/routes/*.ts'],
+});
+
+export function setupSwagger(app: Express): void {
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
+}

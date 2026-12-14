@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { AuthGuard } from './auth.guard';
+
+@Module({
+  imports: [
+    JwtModule.registerAsync({
+      global: true,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('auth.jwtSecret') ?? 'change-me',
+        signOptions: { expiresIn: config.get<string>('auth.jwtExpiresIn') ?? '1d' },
+      }),
+    }),
+  ],
+  providers: [AuthGuard],
+  exports: [AuthGuard],
+})
+export class AuthModule {}

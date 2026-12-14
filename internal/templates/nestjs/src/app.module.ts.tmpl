@@ -1,0 +1,86 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+{{- if .RateLimiter}}
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+{{- end}}
+{{- if .Logger}}
+import { LoggerModule } from 'nestjs-pino';
+import { loggerConfig } from './common/logger.config';
+{{- end}}
+import envConfig from './config/env.config';
+import { HealthController } from './health/health.controller';
+{{- if .HasDatabase}}
+import { DatabaseModule } from './database/database.module';
+{{- end}}
+{{- if .HasCache}}
+import { CacheConfigModule } from './cache/cache.module';
+{{- end}}
+{{- if .HasAuth}}
+import { AuthModule } from './auth/auth.module';
+{{- end}}
+{{- if .HasStorage}}
+import { StorageModule } from './storage/storage.module';
+{{- end}}
+{{- if .GraphQL}}
+import { GraphqlConfigModule } from './graphql/graphql.module';
+{{- end}}
+{{- if .GRPC}}
+import { GrpcModule } from './grpc/grpc.module';
+{{- end}}
+{{- if .HasMQ}}
+import { MessagingModule } from './messaging/messaging.module';
+{{- end}}
+// go-schema:imports
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [envConfig],
+    }),
+{{- if .Logger}}
+    LoggerModule.forRoot(loggerConfig),
+{{- end}}
+{{- if .RateLimiter}}
+    ThrottlerModule.forRoot([
+      {
+        ttl: Number(process.env.RATE_LIMIT_TTL ?? 60) * 1000,
+        limit: Number(process.env.RATE_LIMIT_MAX ?? 100),
+      },
+    ]),
+{{- end}}
+{{- if .HasDatabase}}
+    DatabaseModule,
+{{- end}}
+{{- if .HasCache}}
+    CacheConfigModule,
+{{- end}}
+{{- if .HasAuth}}
+    AuthModule,
+{{- end}}
+{{- if .HasStorage}}
+    StorageModule,
+{{- end}}
+{{- if .GraphQL}}
+    GraphqlConfigModule,
+{{- end}}
+{{- if .GRPC}}
+    GrpcModule,
+{{- end}}
+{{- if .HasMQ}}
+    MessagingModule,
+{{- end}}
+    // go-schema:modules
+  ],
+  controllers: [HealthController],
+{{- if .RateLimiter}}
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
+{{- end}}
+})
+export class AppModule {}

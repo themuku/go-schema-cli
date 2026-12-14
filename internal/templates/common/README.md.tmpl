@@ -1,0 +1,38 @@
+# {{.ProjectName}}
+
+Generated with `go-schema` CLI.
+
+## Stack
+
+- **Framework**: {{.Framework}}
+- **Database**: {{.Database}}
+- **Cache**: {{.Cache}}
+- **Auth**: {{.Auth}}
+- **Object Storage**: {{.Storage}}
+- **Rate Limiter**: {{if .RateLimiter}}enabled{{else}}disabled{{end}}
+- **Structured Logger**: {{if .Logger}}enabled{{else}}disabled{{end}}
+- **Docker**: {{if .Docker}}enabled{{else}}disabled{{end}}
+
+## Getting Started
+
+```bash
+cp .env.example .env
+{{- if .Docker}}
+docker compose up -d
+{{- end}}
+{{- if or (eq .Framework "nestjs") (eq .Framework "express")}}
+npm install
+npm run start:dev
+{{- else if eq .Framework "go"}}
+go mod tidy
+go run ./cmd/api
+{{- else if eq .Framework "spring-boot"}}
+mvn spring-boot:run
+{{- end}}
+```
+
+## Health Check
+
+```bash
+curl http://localhost:8080/health
+```

@@ -1,0 +1,75 @@
+package database
+
+import (
+	"context"
+
+	"{{.GoModule}}/internal/config"
+{{- if eq .Database "postgres"}}
+	"github.com/jackc/pgx/v5/pgxpool"
+{{- else if eq .Database "mysql"}}
+	"database/sql"
+	_ "github.com/go-sql-driver/mysql"
+{{- else if eq .Database "mongodb"}}
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+{{- end}}
+)
+
+{{- if eq .Database "postgres"}}
+type Handle = *pgxpool.Pool
+
+func Connect(ctx context.Context, cfg config.Config) (Handle, error) {
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	if err := pool.Ping(ctx); err != nil {
+		return nil, err
+	}
+	return pool, nil
+}
+
+func Close(db Handle) {
+	if db != nil {
+		db.Close()
+	}
+}
+{{- else if eq .Database "mysql"}}
+type Handle = *sql.DB
+
+func Connect(ctx context.Context, cfg config.Config) (Handle, error) {
+	db, err := sql.Open("mysql", cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	if err := db.PingContext(ctx); err != nil {
+		return nil, err
+	}
+	return db, nil
+}
+
+func Close(db Handle) {
+	if db != nil {
+		_ = db.Close()
+	}
+}
+{{- else if eq .Database "mongodb"}}
+type Handle = *mongo.Client
+
+func Connect(ctx context.Context, cfg config.Config) (Handle, error) {
+	client, err := mongo.Connect(ctx, options.Client().ApplyURI(cfg.DatabaseURL))
+	if err != nil {
+		return nil, err
+	}
+	if err := client.Ping(ctx, nil); err != nil {
+		return nil, err
+	}
+	return client, nil
+}
+
+func Close(db Handle) {
+	if db != nil {
+		_ = db.Disconnect(context.Background())
+	}
+}
+{{- end}}

@@ -1,0 +1,26 @@
+package grpcserver
+
+import (
+	"fmt"
+	"net"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+)
+
+// Start initializes and serves a gRPC server with reflection enabled.
+func Start(port string, register func(*grpc.Server)) (*grpc.Server, error) {
+	lis, err := net.Listen("tcp", fmt.Sprintf(":%s", port))
+	if err != nil {
+		return nil, err
+	}
+	srv := grpc.NewServer()
+	if register != nil {
+		register(srv)
+	}
+	reflection.Register(srv)
+	go func() {
+		_ = srv.Serve(lis)
+	}()
+	return srv, nil
+}

@@ -1,0 +1,37 @@
+import express from 'express';
+import helmet from 'helmet';
+{{- if .Logger}}
+import pinoHttp from 'pino-http';
+import { logger } from './utils/logger';
+{{- end}}
+{{- if .RateLimiter}}
+import { apiRateLimiter } from './middleware/rateLimiter';
+{{- end}}
+{{- if .Swagger}}
+import { setupSwagger } from './config/swagger';
+{{- end}}
+{{- if .GraphQL}}
+import { graphqlHandler } from './graphql/schema';
+{{- end}}
+import { healthRouter } from './routes/health.routes';
+// go-schema:imports
+
+export const app = express();
+
+app.use(helmet());
+app.use(express.json());
+{{- if .Logger}}
+app.use(pinoHttp({ logger }));
+{{- end}}
+{{- if .RateLimiter}}
+app.use(apiRateLimiter);
+{{- end}}
+{{- if .Swagger}}
+setupSwagger(app);
+{{- end}}
+
+app.use('/health', healthRouter);
+{{- if .GraphQL}}
+app.all('/graphql', graphqlHandler);
+{{- end}}
+// go-schema:routes

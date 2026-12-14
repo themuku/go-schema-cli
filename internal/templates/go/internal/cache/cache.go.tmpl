@@ -1,0 +1,65 @@
+package cache
+
+import (
+	"context"
+	"time"
+{{- if eq .Cache "redis"}}
+
+	"github.com/redis/go-redis/v9"
+{{- else}}
+	"sync"
+{{- end}}
+)
+
+{{- if eq .Cache "redis"}}
+type Client struct {
+	rdb *redis.Client
+}
+
+func New(redisURL string) (*Client, error) {
+	opts, err := redis.ParseURL(redisURL)
+	if err != nil {
+		return nil, err
+	}
+	return &Client{rdb: redis.NewClient(opts)}, nil
+}
+
+func (c *Client) Set(ctx context.Context, key string, val string, ttl time.Duration) error {
+	return c.rdb.Set(ctx, key, val, ttl).Err()
+}
+
+func (c *Client) Get(ctx context.Context, key string) (string, error) {
+	return c.rdb.Get(ctx, key).Result()
+}
+{{- else}}
+type entry struct {
+	value     string
+	expiresAt time.Time
+}
+
+type Client struct {
+	mu    sync.RWMutex
+	items map[string]entry
+}
+
+func New() *Client {
+	return &Client{items: make(map[string]entry)}
+}
+
+func (c *Client) Set(_ context.Context, key string, val string, ttl time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.items[key] = entry{value: val, expiresAt: time.Now().Add(ttl)}
+	return nil
+}
+
+func (c *Client) Get(_ context.Context, key string) (string, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	item, ok := c.items[key]
+	if !ok || time.Now().After(item.expiresAt) {
+		return "", false
+	}
+	return item.value, true
+}
+{{- end}}

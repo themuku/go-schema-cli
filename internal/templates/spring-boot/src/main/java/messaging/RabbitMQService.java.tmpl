@@ -1,0 +1,28 @@
+package {{.JavaPackage}}.messaging;
+
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Service
+public class RabbitMQService {
+    private final RabbitTemplate rabbitTemplate;
+    private final String queue;
+
+    public RabbitMQService(
+            RabbitTemplate rabbitTemplate,
+            @Value("${RABBITMQ_QUEUE:{{.ProjectName | lower}}.events}") String queue) {
+        this.rabbitTemplate = rabbitTemplate;
+        this.queue = queue;
+    }
+
+    public void publish(Object payload) {
+        rabbitTemplate.convertAndSend(queue, payload);
+    }
+
+    @RabbitListener(queues = "${RABBITMQ_QUEUE:{{.ProjectName | lower}}.events}")
+    public void consume(String message) {
+        // Handle incoming RabbitMQ message
+    }
+}

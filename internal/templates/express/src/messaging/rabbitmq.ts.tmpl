@@ -1,0 +1,32 @@
+import amqp from 'amqplib';
+
+let channel: amqp.Channel | undefined;
+const defaultQueue = process.env.RABBITMQ_QUEUE ?? '{{.ProjectName | lower}}.events';
+
+export async function connectRabbitMQ(): Promise<amqp.Channel> {
+  if (channel) return channel;
+  const conn = await amqp.connect(process.env.RABBITMQ_URL ?? 'amqp://guest:guest@localhost:5672');
+  channel = await conn.createChannel();
+  await channel.assertQueue(defaultQueue, { durable: true });
+  return channel;
+}
+
+export async function publishEvent(payload: unknown, queue = defaultQueue): Promise<void> {
+  const ch = await connectRabbitMQ();
+  await ch.assertQueue(queue, { durable: true });
+  ch.sendToQueue(queue, Buffer.from(JSON.stringify(payload)), { persistent: true });
+}
+
+export async function consumeEvents(handler: (msg: unknown) => Promise<void>, queue = defaultQueue): Promise<void> {
+  const ch = await connectRabbitMQ();
+  await ch.assertQueue(queue, { durable: true });
+  await ch.consume(queue, async (msg) => {
+    if (!msg) return;
+    try {
+      await handler(JSON.parse(msg.content.toString()));
+      ch.ack(msg);
+    } catch {
+      ch.nack(msg, false, false);
+    }
+  });
+}

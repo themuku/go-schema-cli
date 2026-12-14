@@ -1,0 +1,33 @@
+import { CacheModule } from '@nestjs/cache-manager';
+import { Global, Module } from '@nestjs/common';
+{{- if eq .Cache "redis"}}
+import { ConfigService } from '@nestjs/config';
+import { redisStore } from 'cache-manager-ioredis-yet';
+{{- end}}
+
+@Global()
+@Module({
+  imports: [
+{{- if eq .Cache "redis"}}
+    CacheModule.registerAsync({
+      isGlobal: true,
+      inject: [ConfigService],
+      useFactory: async (config: ConfigService) => ({
+        store: await redisStore({
+          host: config.get<string>('redis.host'),
+          port: config.get<number>('redis.port'),
+          password: config.get<string>('redis.password'),
+        }),
+        ttl: 60 * 1000,
+      }),
+    }),
+{{- else}}
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 60 * 1000,
+    }),
+{{- end}}
+  ],
+  exports: [CacheModule],
+})
+export class CacheConfigModule {}

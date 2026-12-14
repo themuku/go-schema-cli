@@ -1,0 +1,24 @@
+import * as grpc from '@grpc/grpc-js';
+import * as protoLoader from '@grpc/proto-loader';
+import { join } from 'path';
+
+export function startGrpcServer(port = process.env.GRPC_PORT ?? '50051'): grpc.Server {
+  const packageDef = protoLoader.loadSync(join(process.cwd(), 'proto/health.proto'));
+  const proto = grpc.loadPackageDefinition(packageDef) as any;
+  const server = new grpc.Server();
+
+  server.addService(proto['{{.ProjectName | lower}}'].v1.HealthService.service, {
+    check: (_call: unknown, callback: grpc.sendUnaryData<{ status: string; service: string }>) => {
+      callback(null, { status: 'ok', service: '{{.ProjectName}}' });
+    },
+  });
+
+  server.bindAsync(`0.0.0.0:${port}`, grpc.ServerCredentials.createInsecure(), (err) => {
+    if (err) {
+      console.error('gRPC bind error:', err);
+      return;
+    }
+    console.log(`gRPC server listening on ${port}`);
+  });
+  return server;
+}

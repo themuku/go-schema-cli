@@ -1,0 +1,26 @@
+import { app } from './app';
+import { env } from './config/env';
+{{- if .HasDatabase}}
+import { connectDatabase } from './config/database';
+{{- end}}
+{{- if .Logger}}
+import { logger } from './utils/logger';
+{{- end}}
+
+async function start() {
+{{- if .HasDatabase}}
+  await connectDatabase();
+{{- end}}
+  app.listen(env.port, () => {
+{{- if .Logger}}
+    logger.info({ port: env.port }, 'Server started');
+{{- else}}
+    console.log(`Server listening on port ${env.port}`);
+{{- end}}
+  });
+}
+
+start().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

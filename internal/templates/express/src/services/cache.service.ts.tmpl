@@ -1,0 +1,30 @@
+{{- if eq .Cache "redis"}}
+import Redis from 'ioredis';
+import { env } from '../config/env';
+
+export const redis = new Redis(env.redisUrl);
+
+export async function getCached<T>(key: string): Promise<T | null> {
+  const raw = await redis.get(key);
+  return raw ? (JSON.parse(raw) as T) : null;
+}
+
+export async function setCached(key: string, value: unknown, ttlSeconds = 60): Promise<void> {
+  await redis.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+}
+{{- else}}
+const store = new Map<string, { value: unknown; expiresAt: number }>();
+
+export async function getCached<T>(key: string): Promise<T | null> {
+  const entry = store.get(key);
+  if (!entry || Date.now() > entry.expiresAt) {
+    store.delete(key);
+    return null;
+  }
+  return entry.value as T;
+}
+
+export async function setCached(key: string, value: unknown, ttlSeconds = 60): Promise<void> {
+  store.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+}
+{{- end}}

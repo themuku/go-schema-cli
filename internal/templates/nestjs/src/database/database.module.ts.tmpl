@@ -1,0 +1,35 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+{{- if eq .Database "mongodb"}}
+import { MongooseModule } from '@nestjs/mongoose';
+{{- else}}
+import { TypeOrmModule } from '@nestjs/typeorm';
+{{- end}}
+
+@Module({
+  imports: [
+{{- if eq .Database "mongodb"}}
+    MongooseModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        uri: config.get<string>('database.uri'),
+      }),
+    }),
+{{- else}}
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: '{{if eq .Database "postgres"}}postgres{{else}}mysql{{end}}',
+        host: config.get<string>('database.host'),
+        port: config.get<number>('database.port'),
+        username: config.get<string>('database.username'),
+        password: config.get<string>('database.password'),
+        database: config.get<string>('database.name'),
+        autoLoadEntities: true,
+        synchronize: process.env.NODE_ENV !== 'production',
+      }),
+    }),
+{{- end}}
+  ],
+})
+export class DatabaseModule {}

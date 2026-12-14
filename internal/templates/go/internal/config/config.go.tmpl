@@ -1,0 +1,83 @@
+package config
+
+import (
+	"os"
+{{- if .RateLimiter}}
+	"strconv"
+{{- end}}
+
+	"github.com/joho/godotenv"
+)
+
+// Config holds application configuration loaded from environment variables.
+type Config struct {
+	Port string
+{{- if .HasDatabase}}
+	DatabaseURL string
+{{- end}}
+{{- if eq .Cache "redis"}}
+	RedisURL string
+{{- end}}
+{{- if .HasAuth}}
+	JWTSecret string
+{{- end}}
+{{- if .HasStorage}}
+	AWSRegion  string
+	S3Bucket   string
+	S3Endpoint string
+{{- end}}
+{{- if .RateLimiter}}
+	RateLimitMax int
+{{- end}}
+{{- if .Logger}}
+	LogLevel string
+{{- end}}
+}
+
+// Load reads .env (if present) and returns populated Config.
+func Load() Config {
+	_ = godotenv.Load()
+	return Config{
+		Port: getEnv("PORT", "8080"),
+{{- if eq .Database "mongodb"}}
+		DatabaseURL: getEnv("MONGO_URI", "mongodb://localhost:27017/{{.ProjectName | lower}}"),
+{{- else if .HasDatabase}}
+		DatabaseURL: getEnv("DATABASE_URL", ""),
+{{- end}}
+{{- if eq .Cache "redis"}}
+		RedisURL: getEnv("REDIS_URL", "redis://localhost:6379"),
+{{- end}}
+{{- if .HasAuth}}
+		JWTSecret: getEnv("JWT_SECRET", "change-me"),
+{{- end}}
+{{- if .HasStorage}}
+		AWSRegion:  getEnv("AWS_REGION", "us-east-1"),
+		S3Bucket:   getEnv("S3_BUCKET", "{{.ProjectName | lower}}-uploads"),
+		S3Endpoint: getEnv("S3_ENDPOINT", ""),
+{{- end}}
+{{- if .RateLimiter}}
+		RateLimitMax: getEnvInt("RATE_LIMIT_MAX", 100),
+{{- end}}
+{{- if .Logger}}
+		LogLevel: getEnv("LOG_LEVEL", "info"),
+{{- end}}
+	}
+}
+
+func getEnv(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+{{- if .RateLimiter}}
+
+func getEnvInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if parsed, err := strconv.Atoi(v); err == nil {
+			return parsed
+		}
+	}
+	return fallback
+}
+{{- end}}

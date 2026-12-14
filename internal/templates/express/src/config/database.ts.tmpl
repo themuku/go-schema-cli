@@ -1,0 +1,28 @@
+{{- if eq .Database "postgres"}}
+import { Pool } from 'pg';
+import { env } from './env';
+
+export const pool = new Pool({
+  connectionString: env.databaseUrl,
+});
+
+export async function connectDatabase(): Promise<void> {
+  await pool.query('SELECT 1');
+}
+{{- else if eq .Database "mysql"}}
+import mysql from 'mysql2/promise';
+import { env } from './env';
+
+export const pool = mysql.createPool(env.databaseUrl);
+
+export async function connectDatabase(): Promise<void> {
+  await pool.query('SELECT 1');
+}
+{{- else if eq .Database "mongodb"}}
+import mongoose from 'mongoose';
+import { env } from './env';
+
+export async function connectDatabase(): Promise<void> {
+  await mongoose.connect(env.mongoUri);
+}
+{{- end}}

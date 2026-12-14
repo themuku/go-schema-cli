@@ -1,0 +1,53 @@
+package messaging
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/segmentio/kafka-go"
+)
+
+type KafkaClient struct {
+	brokers []string
+	groupID string
+}
+
+func NewKafka(brokers []string, groupID string) *KafkaClient {
+	return &KafkaClient{brokers: brokers, groupID: groupID}
+}
+
+func (k *KafkaClient) Publish(ctx context.Context, topic, key string, payload any) error {
+	w := &kafka.Writer{
+		Addr:     kafka.TCP(k.brokers...),
+		Topic:    topic,
+		Balancer: &kafka.LeastBytes{},
+	}
+	defer w.Close()
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	return w.WriteMessages(ctx, kafka.Message{
+		Key:   []byte(key),
+		Value: body,
+	})
+}
+
+func (k *KafkaClient) Consume(ctx context.Context, topic string, handler func(kafka.Message) error) {
+	r := kafka.NewReader(kafka.ReaderConfig{
+		Brokers: k.brokers,
+		GroupID: k.groupID,
+		Topic:   topic,
+	})
+	go func() {
+		defer r.Close()
+		for {
+			m, err := r.ReadMessage(ctx)
+			if err != nil {
+				return
+			}
+			_ = handler(m)
+		}
+	}()
+}

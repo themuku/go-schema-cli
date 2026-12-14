@@ -1,0 +1,25 @@
+import { Global, Module } from '@nestjs/common';
+{{- if eq .MessageQueue "rabbitmq"}}
+import { RabbitMQService } from './rabbitmq.service';
+{{- else if eq .MessageQueue "kafka"}}
+import { KafkaService } from './kafka.service';
+{{- end}}
+
+@Global()
+@Module({
+  providers: [
+{{- if eq .MessageQueue "rabbitmq"}}
+    RabbitMQService,
+{{- else if eq .MessageQueue "kafka"}}
+    KafkaService,
+{{- end}}
+  ],
+  exports: [
+{{- if eq .MessageQueue "rabbitmq"}}
+    RabbitMQService,
+{{- else if eq .MessageQueue "kafka"}}
+    KafkaService,
+{{- end}}
+  ],
+})
+export class MessagingModule {}

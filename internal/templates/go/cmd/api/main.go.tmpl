@@ -1,0 +1,68 @@
+package main
+
+import (
+{{- if .HasDatabase}}
+	"context"
+{{- end}}
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"{{.GoModule}}/internal/config"
+{{- if .HasDatabase}}
+	"{{.GoModule}}/internal/database"
+{{- end}}
+	"{{.GoModule}}/internal/handler"
+{{- if .Logger}}
+	"{{.GoModule}}/internal/logger"
+{{- end}}
+{{- if .RateLimiter}}
+	"{{.GoModule}}/internal/middleware"
+{{- end}}
+{{- if .GraphQL}}
+	"{{.GoModule}}/internal/graphql"
+{{- end}}
+	// go-schema:imports
+)
+
+func main() {
+	cfg := config.Load()
+
+{{- if .Logger}}
+	appLogger := logger.New(cfg.LogLevel)
+	appLogger.Info("starting server", "service", "{{.ProjectName}}", "port", cfg.Port)
+{{- end}}
+
+{{- if .HasDatabase}}
+	db, err := database.Connect(context.Background(), cfg)
+	if err != nil {
+		log.Fatalf("database connection failed: %v", err)
+	}
+	defer database.Close(db)
+{{- end}}
+
+	r := gin.New()
+	r.Use(gin.Recovery())
+{{- if .Logger}}
+	r.Use(logger.GinMiddleware(appLogger))
+{{- else}}
+	r.Use(gin.Logger())
+{{- end}}
+{{- if .RateLimiter}}
+	r.Use(middleware.RateLimit(cfg.RateLimitMax))
+{{- end}}
+
+	r.GET("/health", handler.Health("{{.ProjectName}}"))
+{{- if .Swagger}}
+	r.GET("/docs/openapi.json", handler.OpenAPISpec("{{.ProjectName}}"))
+{{- end}}
+{{- if .GraphQL}}
+	r.POST("/graphql", graphql.Handler("{{.ProjectName}}"))
+{{- end}}
+	// go-schema:routes
+
+	addr := ":" + cfg.Port
+	if err := r.Run(addr); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("server failed: %v", err)
+	}
+}

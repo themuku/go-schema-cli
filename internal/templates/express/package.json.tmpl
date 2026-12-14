@@ -1,0 +1,74 @@
+{
+  "name": "{{.ProjectName | lower}}",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "start:dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+{{- if eq .Database "postgres"}}
+    "pg": "^8.13.0",
+{{- else if eq .Database "mysql"}}
+    "mysql2": "^3.11.3",
+{{- else if eq .Database "mongodb"}}
+    "mongoose": "^8.7.0",
+{{- end}}
+{{- if eq .Cache "redis"}}
+    "ioredis": "^5.4.1",
+{{- end}}
+{{- if .HasAuth}}
+    "jsonwebtoken": "^9.0.2",
+{{- end}}
+{{- if .HasStorage}}
+    "@aws-sdk/client-s3": "^3.670.0",
+{{- end}}
+{{- if .RateLimiter}}
+    "express-rate-limit": "^7.4.1",
+{{- end}}
+{{- if .Logger}}
+    "pino": "^9.4.0",
+    "pino-http": "^10.3.0",
+{{- end}}
+{{- if .Swagger}}
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+{{- end}}
+{{- if .GraphQL}}
+    "graphql": "^16.9.0",
+    "graphql-http": "^1.22.4",
+{{- end}}
+{{- if .GRPC}}
+    "@grpc/grpc-js": "^1.12.2",
+    "@grpc/proto-loader": "^0.7.13",
+{{- end}}
+{{- if .Zod}}
+    "zod": "^3.23.8",
+{{- end}}
+{{- if eq .MessageQueue "rabbitmq"}}
+    "amqplib": "^0.10.4",
+{{- else if eq .MessageQueue "kafka"}}
+    "kafkajs": "^2.2.4",
+{{- end}}
+    "helmet": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+{{- if .HasAuth}}
+    "@types/jsonwebtoken": "^9.0.7",
+{{- end}}
+{{- if .Swagger}}
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.6",
+{{- end}}
+    "@types/node": "^22.7.5",
+{{- if eq .Database "postgres"}}
+    "@types/pg": "^5.11.11",
+{{- end}}
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3"
+  }
+}
