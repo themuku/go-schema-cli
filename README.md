@@ -52,17 +52,29 @@ go build -o go-schema ./cmd/go-schema
 
 ## Install
 
-Install the latest release on macOS or Linux:
+The install scripts download the latest published release from GitHub and install the `go-schema` command. Run the command for your platform:
+
+**macOS / Linux**
 
 ```sh
 curl -sSL https://raw.githubusercontent.com/mastaliyevmm/go-schema-cli/main/install.sh | sh
 ```
 
-Install the latest release on Windows with PowerShell:
+**Windows (PowerShell)**
 
 ```powershell
 irm https://raw.githubusercontent.com/mastaliyevmm/go-schema-cli/main/install.ps1 | iex
 ```
+
+On macOS/Linux, the installer may ask for your password if it needs `sudo` to write to `/usr/local/bin`. On Windows, it installs under your user profile and adds that folder to your User `PATH`; open a new terminal after installation. Verify the installation with:
+
+```sh
+go-schema version
+```
+
+### Update
+
+To update to the latest published release, run the same install command again for your platform. The installer replaces the existing binary; no separate uninstall is needed.
 
 ## Publish a release
 
