@@ -1,0 +1,26 @@
+version: 2
+
+project_name: go-schema-cli
+
+builds:
+  - id: go-schema
+    main: ./cmd/go-schema
+    binary: go-schema
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
