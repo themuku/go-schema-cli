@@ -28,20 +28,26 @@ case "$machine" in
 esac
 
 printf 'Detecting latest go-schema-cli release...\n'
-release_json=$(curl --fail --location --silent --show-error \
-  "https://api.github.com/repos/${REPOSITORY}/releases/latest") ||
-  fail "Could not fetch the latest release from GitHub."
-tag=$(printf '%s\n' "$release_json" |
-  sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' |
-  head -n 1)
-[ -n "$tag" ] || fail "Could not determine the latest release tag."
+if release_json=$(curl --fail --location --silent \
+  "https://api.github.com/repos/${REPOSITORY}/releases/latest"); then
+  tag=$(printf '%s\n' "$release_json" |
+    sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' |
+    head -n 1)
+else
+  tag=""
+fi
 
 archive="go-schema-cli_${os}_${arch}.tar.gz"
-url="https://github.com/${REPOSITORY}/releases/download/${tag}/${archive}"
+if [ -n "$tag" ]; then
+  url="https://github.com/${REPOSITORY}/releases/download/${tag}/${archive}"
+  printf 'Downloading %s (%s/%s)...\n' "$tag" "$os" "$arch"
+else
+  url="https://github.com/${REPOSITORY}/releases/latest/download/${archive}"
+  printf 'GitHub Releases API unavailable; downloading the latest %s release...\n' "$os"
+fi
 tmp_dir=$(mktemp -d) || fail "Could not create a temporary directory."
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 
-printf 'Downloading %s (%s/%s)...\n' "$tag" "$os" "$arch"
 curl --fail --location --silent --show-error "$url" -o "$tmp_dir/$archive" ||
   fail "Could not download release asset: $url"
 tar -xzf "$tmp_dir/$archive" -C "$tmp_dir" "$BINARY" ||
